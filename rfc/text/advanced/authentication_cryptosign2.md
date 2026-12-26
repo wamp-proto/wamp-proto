@@ -161,22 +161,22 @@ The transcript is a sequence of bytes with these 11 fields, in this order:
 | 5   | `pubkey_client`   | 32      | The public key of the client |
 | 6   | `nonce_router`    | 32      | The router nonce |
 | 7   | `nonce_client`    | 32      | The client nonce |
-| 8   | `realm`           | 0       | Reserved, MUST be empty |
-| 9   | `authid`          | 0       | Reserved, MUST be empty |
-| 10  | `authrole`        | 0       | Reserved, MUST be empty |
+| 8   | `realm`           | 0       | Reserved for the requested realm, MUST be empty |
+| 9   | `authid`          | 0       | Reserved for the requested `authid`, MUST be empty |
+| 10  | `authrole`        | 0       | Reserved for the requested `authrole`, MUST be empty |
 
 The label is one of:
 
 * `wamp.auth.cryptosign2.sig.router` for the router signature
 * `wamp.auth.cryptosign2.sig.client` for the client signature
 
-Each field is encoded as its length in bytes, as an unsigned 16-bit integer in network byte order (big-endian), followed by the value. Text is encoded in UTF-8. An empty field is encoded as a length of `0`, that is the two bytes `0x00 0x00`. Every field MUST be present, also if it is empty.
+Each field is encoded as its length in bytes, as an unsigned 16-bit integer in network byte order (big-endian), followed by the value. Text is encoded in UTF-8, without any normalization, and the length is the number of bytes, not of characters. An empty field is encoded as a length of `0`, that is the two bytes `0x00 0x00`. Every field MUST be present, also if it is empty.
 
 With channel binding, both `channel_binding` and `channel_id` MUST NOT be empty. Without channel binding, both MUST be empty. An implementation MUST NOT compute or verify a signature if only one of them is empty.
 
 The length prefixes together with the fixed number and order of the fields make the encoding unambiguous: two different sets of values never have the same transcript.
 
-The transcripts of client and router are the same, except for the label. Both sides know all values when they need them. The fields for `realm`, `authid` and `authrole` are reserved for a future extension, by which a client could bind the identity it requests. As long as they are empty, the signatures do not cover these values.
+The transcripts of client and router are the same, except for the label. Both sides know all values when they need them. The fields for `realm`, `authid` and `authrole` are reserved for a future extension, by which a client could bind the identity it requests. As long as they are empty, the signatures do not cover these values. An implementation SHOULD nevertheless support the encoding of these fields, for which there is a [test vector](#cryptosign2-testvectors).
 
 Any other change to the transcript requires a new authentication method with a new name.
 
@@ -204,7 +204,8 @@ import struct
 
 def cryptosign2_message(label, channel_binding, channel_id,
                         pubkey_router, pubkey_client,
-                        nonce_router, nonce_client):
+                        nonce_router, nonce_client,
+                        realm=b"", authid=b"", authrole=b""):
     # without channel binding, channel_binding and
     # channel_id are both b""
     assert bool(channel_binding) == bool(channel_id)
@@ -212,7 +213,7 @@ def cryptosign2_message(label, channel_binding, channel_id,
               channel_binding, channel_id,
               pubkey_router, pubkey_client,
               nonce_router, nonce_client,
-              b"", b"", b""]
+              realm, authid, authrole]
     transcript = b"".join(
         struct.pack("!H", len(field)) + field
         for field in fields)
@@ -394,4 +395,50 @@ client_digest:
 client_signature:
   e83845ba776cb8ef293ea58014e10f9b4072f895ea1b66b8ba3d7b05595fa9b1
   b72712ed7351ce2428ee403a95b73a68fd89cee8e8f0bfdae7a6f503a2b04406
+```
+
+**With channel binding `tls-exporter`, and the reserved fields**
+
+This test vector is only for the encoding of the transcript. In the handshake, the fields `realm`, `authid` and `authrole` MUST be empty. The `authid` is an example for text which is not ASCII: it has 18 characters, and 19 bytes in UTF-8.
+
+{align="left"}
+```
+realm:
+  com.example.realm1
+authid:
+  jürgen@example.com
+authrole:
+  frontend
+channel_id:
+  62e935ae755f3d48f80d4d59f6121358c435722a67e859cc0caa8b539027f2ff
+router_transcript:
+  002077616d702e617574682e63727970746f7369676e322e7369672e726f7574
+  6572000b63727970746f7369676e32000c746c732d6578706f72746572002062
+  e935ae755f3d48f80d4d59f6121358c435722a67e859cc0caa8b539027f2ff00
+  206ed32739ff04a6074044ff0b0e3bfc7c856bc9d5f1d25efc57363bda0af3a8
+  b000201adfc8bfe1d35616e64dffbd900096f23b066f914c8c2ffbb66f6075b9
+  6e116d0020b05e6b8ad4d69abf74aa3be3c0ee40ae07d66e1895b9ab09285a2f
+  1192d562d20020b26c1f87c13fc1da14997f1b5a71995dff8fbe0a62fae8473c
+  7bdbd05bfb607d0012636f6d2e6578616d706c652e7265616c6d3100136ac3bc
+  7267656e406578616d706c652e636f6d000866726f6e74656e64
+router_digest:
+  6e29f19f01421033543c68150c1b0ea675b1abdf7a1602b673548805dd17ef2d
+router_signature:
+  f6ea436d504b0243a57953f88413d45d7dad1c25506163222519cbe817bbff2b
+  680a4b83e87fb24cc17ee18699782bc49424ea86d3cc4c55f62963da03f88b03
+client_transcript:
+  002077616d702e617574682e63727970746f7369676e322e7369672e636c6965
+  6e74000b63727970746f7369676e32000c746c732d6578706f72746572002062
+  e935ae755f3d48f80d4d59f6121358c435722a67e859cc0caa8b539027f2ff00
+  206ed32739ff04a6074044ff0b0e3bfc7c856bc9d5f1d25efc57363bda0af3a8
+  b000201adfc8bfe1d35616e64dffbd900096f23b066f914c8c2ffbb66f6075b9
+  6e116d0020b05e6b8ad4d69abf74aa3be3c0ee40ae07d66e1895b9ab09285a2f
+  1192d562d20020b26c1f87c13fc1da14997f1b5a71995dff8fbe0a62fae8473c
+  7bdbd05bfb607d0012636f6d2e6578616d706c652e7265616c6d3100136ac3bc
+  7267656e406578616d706c652e636f6d000866726f6e74656e64
+client_digest:
+  3797a9ec8d70958a7098149269d28263ef4dd9339a2cd6cc24c929759ddee7c7
+client_signature:
+  17549d286a2c2b5426591f65ab4f5f5b1fc8045726cad4605170dab5e0e02891
+  a0f21f70d39c78b27d0fa8dd07ea4094481a857327fc35df25521f1242f57d0e
 ```
