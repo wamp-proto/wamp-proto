@@ -68,6 +68,8 @@
 
 {{advanced/authentication_cryptosign.md}}
 
+{{advanced/authentication_cryptosign2.md}}
+
 {{advanced/authentication_dynamic.md}}
 
 {{advanced/authorization.md}}
