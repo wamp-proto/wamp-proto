@@ -45,6 +45,7 @@ Support for advanced features must be announced by the peers which implement the
 | [Challenge-response Authentication](#wampcra)    | stable |
 | [Ticket authentication](#ticketauth)             | beta   |
 | [Cryptosign authentication](#cryptosignauth)     | beta   |
+| [Cryptosign2 authentication](#cryptosign2auth)   | beta   |
 | [RawSocket transport](#rawsocket)                | stable |
 | [Batched WebSocket transport](#batchedwebsocket) | sketch |
 | [HTTP Longpoll transport](#longpoll)             | beta   |

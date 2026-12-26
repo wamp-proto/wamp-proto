@@ -3,6 +3,8 @@
 *WAMP-Cryptosign* is a WAMP authentication method based on
 *public-private key cryptography*. Specifically, it is based on [Ed25519](https://ed25519.cr.yp.to/) digital signatures as described in [@!RFC8032].
 
+**Security note:** The signatures of *WAMP-Cryptosign* have known weaknesses, see [Motivation](#cryptosign2-motivation) of WAMP-Cryptosign2. New implementations and deployments SHOULD use [WAMP-Cryptosign2](#cryptosign2auth) instead. The same key MUST NOT be used with both methods at the same time, see [Use of Keys](#cryptosign2-keys).
+
 **Ed25519** is an [elliptic curve signature scheme](https://ed25519.cr.yp.to/ed25519-20110926.pdf) that instantiates the Edwards-curve Digital Signature Algorithm (EdDSA) with elliptic curve parameters which are equivalent to [Curve25519](https://cr.yp.to/ecdh.html).
 **Curve25519** is a [SafeCurve](https://safecurves.cr.yp.to/), which means it is easy to implement and avoid security issues resulting from common implementation challenges and bugs.
 Ed25519 is intended to operate at around the 128-bit security level, and there are robust native implementations available as open-source, e.g. [libsodium](https://github.com/jedisct1/libsodium), which can be used from script languages, e.g. [PyNaCl](https://github.com/pyca/pynacl).
@@ -303,6 +305,8 @@ sign `CHALLENGE.Extra.challenge XOR channel_id` using its private key.
 
 
 ### Router Authentication {#routerauth}
+
+**Security note:** With this feature, a router signs a value chosen by a client which is not authenticated yet, also when channel binding is used. A router which uses the same key to authenticate to another router MUST NOT offer it. [WAMP-Cryptosign2](#cryptosign2auth) provides router authentication without this weakness.
 
 With the basic *Client Authentication* mechanism in WAMP-Cryptosign, the router is able to authenticate
 the client, since to successfully sign `CHALLENGE.Extra.challenge` the client will need the
